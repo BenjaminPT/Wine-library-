@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f7f7f5"><meta name="description" content="WINE — personal wine journal">
+<link rel="manifest" href="./manifest.webmanifest"><title>WINE — The wine journal</title>
+<style>
+:root{--ink:#111;--muted:#777;--line:#e9e9e6;--serif:Georgia,"Times New Roman",serif}
+*{box-sizing:border-box}body{margin:0;background:#e8e8e6;color:var(--ink);font:15px/1.5 Arial,sans-serif;min-height:100vh;display:grid;place-items:center;padding:24px}
+button,input,textarea,select{font:inherit}button{cursor:pointer}
+.app{width:min(100%,430px);min-height:min(850px,calc(100dvh - 48px));background:#fff;border-radius:34px;overflow:hidden;position:relative;box-shadow:0 24px 80px #0002;display:flex;flex-direction:column}
+.top{height:74px;padding:0 25px;display:flex;align-items:center;justify-content:space-between}
+.wordmark{font:700 22px var(--serif);letter-spacing:-1.3px}.wordmark span{font-style:italic;font-weight:400}
+.icon{border:0;background:none;font-size:23px;padding:4px;color:#222}
+.screen{display:none;flex:1;min-height:0}.screen.active{display:flex;flex-direction:column}
+.cover{padding:0 27px 28px;position:relative;overflow:hidden;flex:1;display:flex;flex-direction:column}
+.cover-art{height:390px;position:relative;margin:0 -27px 22px;overflow:hidden;background:#fafaf9}
+.blob{position:absolute;border-radius:48% 52% 62% 38%/43% 38% 62% 57%}
+.light{width:390px;height:340px;background:#eee;left:-125px;top:44px;transform:rotate(18deg)}
+.dark{width:270px;height:300px;background:#111;right:-68px;top:122px;transform:rotate(28deg)}
+.grain{position:absolute;inset:0;opacity:.13;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.4'/%3E%3C/svg%3E");mix-blend-mode:multiply}
+.dashes{position:absolute;left:45px;top:95px;width:210px;height:180px;opacity:.42;background:repeating-linear-gradient(130deg,transparent 0 12px,#777 13px 15px,transparent 16px 27px)}
+.kicker{font-size:10px;letter-spacing:3px;text-transform:uppercase;color:#888;font-weight:700}
+h1{font:bold 39px/1.02 var(--serif);letter-spacing:-1.6px;margin:12px 0}
+.sub{color:#777;font-size:13px;margin:0 0 22px;max-width:290px}
+.black-btn{width:100%;border:0;border-radius:5px;background:#080808;color:white;padding:17px 18px;font-size:12px;font-weight:700;letter-spacing:.7px;text-transform:uppercase}
+.wizard{padding:0 25px 26px;flex:1;display:flex;flex-direction:column}
+.progress{display:flex;align-items:center;justify-content:space-between;padding:5px 0 22px;color:#777;font:13px var(--serif)}
+.progress strong{color:#111;font-weight:400}
+.step-art{height:210px;margin:0 -25px 24px;position:relative;overflow:hidden;background:#fafaf9}
+.step-art .light{width:320px;height:245px;left:120px;top:4px}
+.step-art .dark{width:270px;height:260px;left:-60px;right:auto;top:-5px}
+.dots{position:absolute;right:32px;top:60px;width:90px;height:100px;background-image:radial-gradient(#fff 1.5px,transparent 1.8px);background-size:10px 10px}
+.art-label{position:absolute;left:39px;top:87px;color:#fff;font:bold 34px var(--serif);z-index:1}
+.step-content{flex:1;display:flex;flex-direction:column}
+.step-content h2{font:bold 28px/1.1 var(--serif);letter-spacing:-.7px;margin:0 0 8px}
+.step-content p{color:#777;font-size:13px;margin:0 0 20px}
+.field{margin-bottom:13px}.field label{display:block;color:#777;text-transform:uppercase;letter-spacing:1px;font-size:9px;font-weight:bold;margin:0 0 7px}
+.field input,.field textarea{width:100%;border:0;border-bottom:1px solid #ccc;padding:11px 2px;background:transparent;outline:0;font:18px var(--serif);color:#111}
+.field input:focus,.field textarea:focus{border-color:#111}.field textarea{min-height:68px;resize:vertical}
+.choice-list{display:grid;gap:9px;margin:4px 0 18px}
+.choice{display:flex;align-items:center;justify-content:space-between;border:1px solid #e6e6e3;padding:13px 14px;border-radius:5px;font:17px var(--serif);background:white}
+.choice.selected{border-color:#111;background:#f8f8f6}
+.radio{width:18px;height:18px;border:1px solid #aaa;border-radius:50%}
+.selected .radio{background:#111;box-shadow:inset 0 0 0 4px white}
+.photo-pick{border:1px dashed #bbb;background:#fafaf8;min-height:115px;display:grid;place-items:center;text-align:center;padding:14px;color:#777;font-size:12px;border-radius:5px}
+.photo-pick img{max-width:100%;max-height:160px;object-fit:contain}
+.wizard-bottom{display:flex;gap:10px;margin-top:auto;padding-top:14px}.wizard-bottom .black-btn{flex:1}
+.collection{padding:0 22px 24px;overflow:auto;flex:1}
+.collection-head{padding:18px 0 20px}.collection-head h2{font:bold 32px var(--serif);margin:4px 0}.collection-head p{color:#777;font-size:12px;margin:0}
+.collection-tools{display:flex;gap:8px;margin-bottom:15px}
+.collection-tools input,.collection-tools select{min-width:0;width:50%;border:1px solid #ddd;border-radius:4px;padding:10px;background:white;font-size:12px}
+.wine-card{display:flex;gap:13px;padding:13px 0;border-bottom:1px solid #eee;align-items:center}
+.wine-photo{width:66px;height:82px;object-fit:cover;background:#eee;border-radius:3px;flex-shrink:0}
+.wine-info{flex:1;min-width:0}.wine-info b{font:bold 18px var(--serif);display:block}
+.wine-info small{color:#777;font-size:11px;display:block;margin-top:3px}
+.wine-type{font-size:9px;text-transform:uppercase;letter-spacing:1px;color:#777;margin-bottom:4px}
+.card-actions{display:flex;gap:6px}.card-actions button{border:0;background:none;color:#777;font-size:17px;padding:6px}
+.empty{text-align:center;color:#888;padding:35px 10px;font:17px var(--serif)}
+.toast{position:absolute;bottom:18px;left:20px;right:20px;background:#111;color:#fff;padding:12px;text-align:center;font-size:12px;border-radius:4px;display:none}
+@media(max-width:480px){body{padding:0;background:#fff}.app{width:100%;min-height:100dvh;border-radius:0;box-shadow:none}.cover-art{height:43vh;min-height:300px;max-height:390px}.cover{padding-bottom:max(25px,env(safe-area-inset-bottom))}.top{padding-top:env(safe-area-inset-top)}}
+</style></head>
+<body><main class="app">
+<header class="top"><div class="wordmark">WINE<span>.</span></div><button class="icon" id="homeBtn" aria-label="Коллекция">☰</button></header>
+<section class="screen active" id="welcome"><div class="cover"><div class="cover-art"><div class="blob light"></div><div class="dashes"></div><div class="blob dark"></div><div class="grain"></div></div><div style="margin-top:auto"><div class="kicker">A personal wine journal</div><h1>Discover.<br>Remember.<br>Collect.</h1><p class="sub">A quiet place for the wines, places and moments worth remembering.</p><button class="black-btn" id="startBtn">Открыть коллекцию</button></div></div></section>
+<section class="screen" id="wizard"><div class="wizard"><div class="progress"><button id="backBtn" class="icon" aria-label="Назад">‹</button><strong id="stepCount">Step 1/12</strong><button id="wizardMenu" class="icon" aria-label="Меню">☰</button></div><div class="step-art"><div class="blob light"></div><div class="blob dark"></div><div class="dots"></div><div class="art-label" id="artLabel">Type</div><div class="grain"></div></div><div class="step-content" id="stepContent"></div><div class="wizard-bottom"><button class="black-btn" id="nextBtn">NEXT STEP →</button></div></div></section>
+<section class="screen" id="collection"><div class="collection"><div class="collection-head"><div class="kicker">Your personal archive</div><h2>Wine collection</h2><p id="countLabel">0 bottles saved</p></div><button class="black-btn" id="addWineBtn" style="margin-bottom:17px">＋ Добавить вино</button><div class="collection-tools"><input id="search" placeholder="Поиск вина…"><select id="filter"><option value="">Все типы</option><option>Красное</option><option>Белое</option><option>Розовое</option><option>Игристое</option><option>Десертное</option></select></div><div id="wineList"></div></div></section>
+<div class="toast" id="toast"></div></main>
+<script>
+const DB='wine-journal-v1',STORE='bottles';let db,step=0,photo=null,editing=null,form={};
+const steps=[
+{title:'Choose the type',desc:'Начните с категории вина.',key:'type',kind:'choice',options:['Красное','Белое','Розовое','Игристое','Десертное'],art:'Type'},
+{title:'Name your wine',desc:'Как называется это вино?',key:'name',label:'Название вина',placeholder:'Например, Barolo DOCG',art:'Name'},
+{title:'Grape variety',desc:'Основной сорт или купаж.',key:'grape',label:'Сорт винограда',placeholder:'Nebbiolo, Sangiovese…',art:'Grape'},
+{title:'Country of origin',desc:'Где было произведено вино?',key:'country',label:'Страна',placeholder:'Италия, Франция…',art:'Origin'},
+{title:'Wine region',desc:'Укажите регион или аппелласьон.',key:'region',label:'Регион',placeholder:'Piedmont, Barolo…',art:'Region'},
+{title:'Appellation',desc:'Классификация, если известна.',key:'appellation',label:'Аппелласьон / классификация',placeholder:'DOCG, AOC, IGT…',art:'Place'},
+{title:'Vintage',desc:'Год урожая винограда.',key:'year',label:'Год',placeholder:'2021',type:'number',art:'Vintage'},
+{title:'Producer',desc:'Винодельня или производитель.',key:'producer',label:'Производитель',placeholder:'Название винодельни',art:'Maker'},
+{title:'Aromas',desc:'Какие ароматы вы отмечаете?',key:'aromas',label:'Ароматы',placeholder:'Вишня, роза, специи…',art:'Aroma'},
+{title:'Taste & notes',desc:'Короткие заметки о вкусе и впечатлении.',key:'notes',label:'Заметки',placeholder:'Тело, кислотность, танины…',kind:'textarea',art:'Taste'},
+{title:'Bottle photograph',desc:'Добавьте фото бутылки или этикетки.',key:'photo',kind:'photo',art:'Photo'},
+{title:'Your wine is ready',desc:'Проверьте карточку и сохраните её в коллекцию.',key:'finish',kind:'finish',art:'Saved'}];
+const $=id=>document.getElementById(id);
+function openDB(){return new Promise((ok,no)=>{let r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE,{keyPath:'id'});r.onsuccess=()=>{db=r.result;ok()};r.onerror=()=>no(r.error)})}
+function all(){return new Promise((ok,no)=>{let r=db.transaction(STORE).objectStore(STORE).getAll();r.onsuccess=()=>ok(r.result.sort((a,b)=>b.created-a.created));r.onerror=()=>no(r.error)})}
+function put(w){return new Promise((ok,no)=>{let t=db.transaction(STORE,'readwrite');t.objectStore(STORE).put(w);t.oncomplete=ok;t.onerror=()=>no(t.error)})}
+function del(id){return new Promise((ok,no)=>{let t=db.transaction(STORE,'readwrite');t.objectStore(STORE).delete(id);t.oncomplete=ok;t.onerror=()=>no(t.error)})}
+function show(id){document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('active',x.id===id))}
+function toast(s){$('toast').textContent=s;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',1800)}
+function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function renderStep(){
+ const s=steps[step];$('stepCount').textContent='Step '+(step+1)+'/12';$('artLabel').textContent=s.art;let body='';
+ if(s.kind==='choice')body='<div class="choice-list">'+s.options.map(v=>'<button class="choice '+(form.type===v?'selected':'')+'" data-choice="'+v+'">'+v+'<span class="radio"></span></button>').join('')+'</div>';
+ else if(s.kind==='photo')body='<label class="photo-pick" for="photoInput">'+(photo?'<img src="'+URL.createObjectURL(photo)+'">':'＋<br>Нажмите, чтобы выбрать фотографию')+'</label><input id="photoInput" type="file" accept="image/*" capture="environment" hidden>';
+ else if(s.kind==='finish')body='<div style="border-top:1px solid #ddd;padding-top:13px;font:15px/1.9 Georgia,serif">'+[['Тип',form.type],['Название',form.name],['Сорт',form.grape],['Страна',form.country],['Регион',form.region],['Аппелласьон',form.appellation],['Год',form.year],['Производитель',form.producer],['Ароматы',form.aromas],['Заметки',form.notes]].filter(x=>x[1]).map(x=>'<div><small style="color:#888;text-transform:uppercase;font:9px Arial;letter-spacing:1px">'+x[0]+'</small><br>'+esc(x[1])+'</div>').join('')+'</div>';
+ else body='<div class="field"><label>'+s.label+'</label>'+(s.kind==='textarea'?'<textarea id="stepInput" placeholder="'+s.placeholder+'">'+esc(form[s.key]||'')+'</textarea>':'<input id="stepInput" type="'+(s.type||'text')+'" placeholder="'+s.placeholder+'" value="'+esc(form[s.key]||'')+'">')+'</div>';
+ $('stepContent').innerHTML='<h2>'+s.title+'</h2><p>'+s.desc+'</p>'+body;$('nextBtn').textContent=step===11?'SAVE TO COLLECTION':'NEXT STEP →';
+ document.querySelectorAll('[data-choice]').forEach(b=>b.onclick=()=>{form.type=b.dataset.choice;renderStep()});
+ const inp=$('stepInput');if(inp)inp.oninput=()=>form[s.key]=inp.value;
+ const file=$('photoInput');if(file)file.onchange=()=>{photo=file.files[0];renderStep()};
+}
+async function start(edit){step=0;photo=edit?.photo||null;form=edit?{...edit}:{};editing=edit||null;show('wizard');renderStep()}
+async function next(){const s=steps[step];if(s.key==='name'&&!form.name?.trim()){toast('Введите название вина');return}if(s.kind==='finish'){await put({...form,id:editing?.id||crypto.randomUUID(),created:editing?.created||Date.now(),photo});editing=null;photo=null;form={};await renderCollection();show('collection');toast('Вино сохранено');return}if(step<11){step++;renderStep()}}
+async function renderCollection(){
+ const wines=await all(),q=$('search').value.toLowerCase(),f=$('filter').value;
+ const found=wines.filter(w=>(!f||w.type===f)&&(!q||[w.name,w.grape,w.country,w.region,w.producer,w.appellation].join(' ').toLowerCase().includes(q)));
+ $('countLabel').textContent=wines.length+' '+(wines.length===1?'bottle':'bottles')+' saved';
+ $('wineList').innerHTML=found.length?found.map(w=>'<article class="wine-card">'+(w.photo?'<img class="wine-photo" src="'+URL.createObjectURL(w.photo)+'" alt="">':'<div class="wine-photo"></div>')+'<div class="wine-info"><div class="wine-type">'+esc(w.type||'Wine')+' · '+esc(w.year||'Vintage n/a')+'</div><b>'+esc(w.name||'Untitled')+'</b><small>'+esc([w.grape,w.region,w.country].filter(Boolean).join(' · '))+'</small><small>'+esc(w.producer||'')+'</small></div><div class="card-actions"><button data-edit="'+w.id+'" aria-label="Редактировать">✎</button><button data-del="'+w.id+'" aria-label="Удалить">×</button></div></article>').join(''):'<div class="empty">Пока здесь пусто.<br>Добавьте первое вино в коллекцию.</div>';
+ document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>start(wines.find(w=>w.id===b.dataset.edit)));
+ document.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(confirm('Удалить это вино?')){await del(b.dataset.del);renderCollection()}});
+}
+$('startBtn').onclick=()=>renderCollection().then(()=>show('collection'));$('addWineBtn').onclick=()=>start();
+$('backBtn').onclick=()=>{if(step===0){show('collection');return}step--;renderStep()};$('nextBtn').onclick=next;
+$('homeBtn').onclick=()=>renderCollection().then(()=>show('collection'));$('wizardMenu').onclick=()=>renderCollection().then(()=>show('collection'));
+$('search').oninput=renderCollection;$('filter').onchange=renderCollection;
+openDB().then(renderCollection).catch(()=>toast('Ошибка локального хранилища'));
+if('serviceWorker'in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('./sw.js'));
+</script></body></html>
