@@ -2,23 +2,23 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#ffffff">
-<meta name="description" content="WINE — личный дневник вин">
+<meta name="description" content="Wine Robbery — личный дневник вин">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="WINE">
+<meta name="apple-mobile-web-app-title" content="Wine Robbery">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <link rel="stylesheet" href="./styles.css">
-<title>WINE — The wine journal</title>
+<title>Wine Robbery</title>
 </head>
 <body>
 <main class="app">
 
 <section class="screen" id="welcome" hidden>
-  <header class="top"><div class="wordmark">WINE<span>.</span></div></header>
+  <header class="top"><div class="wordmark">Wine <span>Robbery.</span></div></header>
   <div class="cover">
     <div class="cover-art art" aria-hidden="true"><div class="blob light"></div><div class="dashes"></div><div class="blob dark"></div><div class="grain"></div></div>
     <div class="cover-text">
@@ -32,7 +32,7 @@
 
 <section class="screen" id="collection" hidden>
   <header class="top">
-    <div class="wordmark">WINE<span>.</span></div>
+    <div class="wordmark">Wine <span>Robbery.</span></div>
     <button class="icon" id="menuBtn" aria-label="Меню"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
   </header>
   <div class="head">
@@ -94,8 +94,15 @@
     <button class="btn ghost" type="button" data-import>Восстановить из копии</button>
   </form>
 </dialog>
+<dialog id="picker" aria-labelledby="pickTitle">
+  <div class="sheet-head"><h2 id="pickTitle"></h2><button class="link" id="pickClose">Закрыть</button></div>
+  <div class="search"><input id="pickSearch" type="text" autocomplete="off" aria-label="Поиск в списке" enterkeyhint="done"></div>
+  <div id="pickList"></div>
+  <div class="pick-actions"><button class="btn ghost" id="pickClear">Очистить</button><button class="btn" id="pickDone">Готово</button></div>
+</dialog>
 <input type="file" id="importInput" accept="application/json,.json" hidden>
 
+<script src="./data.js"></script>
 <script src="./app.js"></script>
 </body>
 </html>

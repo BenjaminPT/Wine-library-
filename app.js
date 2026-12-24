@@ -1,7 +1,8 @@
 'use strict';
 /* База и формат записей те же, что в первой версии: старые вина открываются как есть. */
 const DB = 'wine-journal-v1', STORE = 'bottles';
-const TYPES = ['Красное', 'Белое', 'Розовое', 'Игристое', 'Десертное'];
+const TYPES = ['Красное', 'Белое', 'Розовое', 'Игристое', 'Десертное', 'Оранжевое', 'Петнат', 'Сидр'];
+const APPLES = ['Антоновка', 'Бреберн', 'Гала', 'Гольден Делишес', 'Гренни Смит', 'Дабинетт', 'Джонаголд', 'Кингстон Блэк', 'Фуджи', 'Яблочный купаж', 'Груша (перри)'];
 const STEPS = ['Фото', 'Вино', 'Место', 'Вкус'];
 const TEXT_KEYS = ['type', 'name', 'grape', 'country', 'region', 'appellation', 'year', 'producer', 'aromas', 'notes', 'tasted'];
 const $ = id => document.getElementById(id);
@@ -30,8 +31,10 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const norm = s => String(s ?? '').toLowerCase().replace(/ё/g, 'е').normalize('NFD').replace(/([a-z])[\u0300-\u036f]+/g, '$1').normalize('NFC');
 const uid = () => crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
 const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+const yearText = y => y === 'NV' ? 'без года' : y;
 const stars = n => n ? '★'.repeat(n) + '☆'.repeat(5 - n) : '';
 const dot = type => `<i class="dot t${TYPES.indexOf(type)}"></i>`;
+const splitList = s => String(s || '').split(',').map(x => x.trim()).filter(Boolean);
 const plural = n => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? 'вино' : a > 1 && a < 5 && (b < 12 || b > 14) ? 'вина' : 'вин'; };
 
 const urls = new Map();
@@ -100,7 +103,7 @@ function filtered() {
   return wines.filter(w => {
     if (view.type && w.type !== view.type) return false;
     if (view.country && norm(w.country).trim() !== view.country) return false;
-    if (view.grape && norm(w.grape).trim() !== view.grape) return false;
+    if (view.grape && !splitList(w.grape).some(g => norm(g) === view.grape)) return false;
     if ((w.rating || 0) < view.rating) return false;
     const hay = norm(TEXT_KEYS.map(k => w[k]).join(' '));
     return tokens.every(t => hay.includes(t));
@@ -121,7 +124,7 @@ function renderCollection() {
       ${w.photo ? `<img class="thumb" src="${photoURL(w.photo)}" alt="" loading="lazy">` : '<div class="thumb"><svg viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 01-10 0zM12 14v6M8 20h8"/></svg></div>'}
       <div class="info">
         <b>${esc(w.name || 'Без названия')}</b>
-        <div class="meta">${esc([w.producer, w.year].filter(Boolean).join(', '))}</div>
+        <div class="meta">${esc([w.producer, yearText(w.year)].filter(Boolean).join(', '))}</div>
         <div class="meta">${esc([w.grape, w.region, w.country].filter(Boolean).join(', '))}</div>
         <div class="line">${dot(w.type)}${esc(w.type || 'Тип не указан')}<span class="stars-ro" aria-label="Оценка ${w.rating || 'не указана'}">${stars(w.rating)}</span></div>
       </div>
@@ -133,7 +136,7 @@ function renderCollection() {
 
 function fillSelect(el, key, all) {
   const map = new Map();
-  wines.forEach(w => { const v = String(w[key] || '').trim(); if (v) map.set(norm(v), v); });
+  wines.forEach(w => (key === 'grape' ? splitList(w.grape) : [String(w[key] || '').trim()]).forEach(v => { if (v) map.set(norm(v), v); }));
   el.innerHTML = `<option value="">${all}</option>` + [...map].sort((a, b) => a[1].localeCompare(b[1], 'ru'))
     .map(([v, label]) => `<option value="${esc(v)}">${esc(label)}</option>`).join('');
   el.value = map.has(view[key]) ? view[key] : '';
@@ -149,7 +152,7 @@ function resetFilters() {
 function openDetail(w) {
   show('detail');
   const date = w.tasted ? new Date(w.tasted + 'T12:00').toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
-  const rows = [['Оценка', stars(w.rating)], ['Пил', date], ['Тип', w.type], ['Производитель', w.producer], ['Год урожая', w.year], ['Сорт', w.grape], ['Страна', w.country], ['Регион', w.region], ['Классификация', w.appellation], ['Ароматы', w.aromas], ['Заметки', w.notes]].filter(r => r[1]);
+  const rows = [['Оценка', stars(w.rating)], ['Пил', date], ['Тип', w.type], ['Производитель', w.producer], ['Год урожая', yearText(w.year)], ['Сорт', w.grape], ['Страна', w.country], ['Регион', w.region], ['Классификация', w.appellation], ['Ароматы', w.aromas], ['Заметки', w.notes]].filter(r => r[1]);
   $('detail').innerHTML = `
     <header class="top"><button class="icon" id="dBack" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
       <a class="link" href="#/edit/${encodeURIComponent(w.id)}" style="display:flex;align-items:center">Изменить</a></header>
@@ -192,6 +195,9 @@ function openForm(wine) {
 const field = (key, label, attrs = '') => `<label class="field">${label}<input name="${key}" value="${esc(draft[key])}" autocomplete="off" ${attrs}></label>`;
 const area = (key, label, hint) => `<label class="field">${label}<textarea name="${key}" placeholder="${hint}">${esc(draft[key])}</textarea></label>`;
 const suggest = key => `<datalist id="dl-${key}">${[...new Set(wines.map(w => w[key]).filter(Boolean))].map(v => `<option value="${esc(v)}">`).join('')}</datalist>`;
+const grapeLabel = () => draft.type === 'Сидр' ? 'Сорт яблок' : 'Сорт винограда';
+const pickText = (key, hint) => draft[key] ? esc(key === 'year' ? yearText(draft[key]) : draft[key]) : `<em>${hint}</em>`;
+const pick = (key, label, hint) => `<div class="field">${label}<button type="button" class="pick" data-pick="${key}" data-hint="${hint}" aria-haspopup="dialog" aria-label="${label}: ${esc(draft[key] || hint)}"><span>${pickText(key, hint)}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button></div>`;
 const listed = (key, label, hint) => field(key, label, `list="dl-${key}" placeholder="${hint}"`) + suggest(key);
 
 function renderStep() {
@@ -208,11 +214,11 @@ function renderStep() {
       ${field('name', 'Название', 'placeholder="Например, Barolo" enterkeyhint="next"')}
       <div class="choices" role="group" aria-label="Тип вина">${TYPES.map(t => `<button type="button" class="choice" data-choice="${t}" aria-pressed="${draft.type === t}">${dot(t)}${t}</button>`).join('')}</div>
       ${listed('producer', 'Производитель', 'Винодельня')}
-      <div class="row">${field('year', 'Год урожая', 'inputmode="numeric" maxlength="4" placeholder="2021"')}${field('tasted', 'Когда пил', 'type="date"')}</div>`,
+      <div class="row">${pick('year', 'Год урожая', 'Выбрать')}${field('tasted', 'Когда пил', 'type="date"')}</div>`,
     () => `<h2>Откуда и из чего</h2>
-      ${listed('grape', 'Сорт винограда', 'Nebbiolo')}
-      ${listed('country', 'Страна', 'Италия')}
-      ${listed('region', 'Регион', 'Пьемонт')}
+      ${pick('country', 'Страна', 'Выбрать или вписать')}
+      ${pick('region', 'Регион', 'Выбрать или вписать')}
+      ${pick('grape', grapeLabel(), 'Выбрать или вписать, можно несколько')}
       ${listed('appellation', 'Аппелласьон / классификация', 'DOCG, AOC, IGT')}`,
     () => `<h2>Впечатления</h2>
       <div class="stars" role="group" aria-label="Оценка">${[1, 2, 3, 4, 5].map(i => `<button type="button" class="star ${i <= (draft.rating || 0) ? 'on' : ''}" data-rate="${i}" aria-label="Оценка ${i}" aria-pressed="${draft.rating === i}">★</button>`).join('')}</div>
@@ -222,6 +228,63 @@ function renderStep() {
   $('wineForm').innerHTML = `<div class="step">${body}</div>`;
   $('wineForm').scrollTop = 0;
   $('nextBtn').textContent = step === STEPS.length - 1 ? 'Сохранить в коллекцию' : 'Дальше';
+}
+
+/* ---------- выбор из списка с поиском и своим значением ---------- */
+let picking = null;
+const unique = list => [...new Map(list.filter(Boolean).map(v => [norm(v), v])).values()];
+const countryKey = () => Object.keys(PLACES).find(c => norm(c) === norm(draft.country).trim());
+
+function choices(key) {
+  if (key === 'year') {
+    const now = new Date().getFullYear();
+    return ['NV', ...Array.from({ length: now - 1899 }, (_, i) => String(now - i))];
+  }
+  if (key === 'grape') {
+    const own = wines.filter(w => (w.type === 'Сидр') === (draft.type === 'Сидр')).flatMap(w => splitList(w.grape));
+    return unique([...splitList(draft.grape), ...own, ...(draft.type === 'Сидр' ? APPLES : GRAPES)]);
+  }
+  if (key === 'country') return unique([...Object.keys(PLACES), ...wines.map(w => w.country)]).sort((a, b) => a.localeCompare(b, 'ru'));
+  const c = countryKey();
+  const own = wines.filter(w => !draft.country || norm(w.country) === norm(draft.country)).map(w => w.region);
+  return unique([...own, ...(c ? PLACES[c] : draft.country ? [] : Object.values(PLACES).flat())]).sort((a, b) => a.localeCompare(b, 'ru'));
+}
+
+function openPicker(btn) {
+  const key = btn.dataset.pick;
+  picking = { key, btn, items: choices(key) };
+  $('pickTitle').textContent = key === 'grape' ? grapeLabel() : { country: 'Страна', region: 'Регион', year: 'Год урожая' }[key];
+  $('pickSearch').value = '';
+  $('pickSearch').placeholder = key === 'year' ? 'Найти год' : 'Найти или вписать своё';
+  $('pickSearch').inputMode = key === 'year' ? 'numeric' : 'text';
+  $('pickList').className = key === 'year' ? 'options years' : 'options';
+  renderPicker();
+  $('picker').showModal();
+  $('pickList').scrollTop = 0;
+}
+
+function renderPicker() {
+  const { key, items } = picking;
+  const typed = $('pickSearch').value.trim().replace(/,/g, ' ');
+  const q = norm(typed);
+  const selected = (key === 'grape' ? splitList(draft.grape) : [draft[key]]).map(norm);
+  const found = items.filter(v => norm(key === 'year' ? yearText(v) : v).includes(q));
+  const custom = typed && !items.some(v => norm(v) === q) && (key !== 'year' || /^(18|19|20)\d\d$/.test(typed));
+  const option = (v, label) => `<button type="button" class="option" data-value="${esc(v)}" aria-pressed="${selected.includes(norm(v))}">${esc(label)}</button>`;
+  $('pickList').innerHTML = (custom ? option(typed, `Добавить «${typed}»`) : '')
+    + found.map(v => option(v, key === 'year' ? (v === 'NV' ? 'Без года (NV)' : v) : v)).join('')
+    || '<p class="none">Ничего не найдено</p>';
+  $('pickClear').hidden = !draft[key];
+  $('pickDone').hidden = key !== 'grape';
+}
+
+function setPicked(key, value) {
+  if (key === 'country' && draft.region) {
+    const old = countryKey();
+    if (old && PLACES[old].includes(draft.region) && norm(value) !== norm(old)) draft.region = '';
+  }
+  draft[key] = value;
+  $('wineForm').querySelectorAll('[data-pick]').forEach(b => { b.firstElementChild.innerHTML = pickText(b.dataset.pick, b.dataset.hint); });
 }
 
 /* Уменьшает снимок: память телефона не забивается, список листается быстро. */
@@ -261,7 +324,7 @@ async function setPhoto(source, turn) {
 async function save() {
   if (photoBusy) return toast('Подождите, фото ещё обрабатывается');
   const problem = !String(draft.name || '').trim() ? 'Введите название вина'
-    : draft.year && !/^(18|19|20)\d\d$/.test(draft.year) ? 'Год урожая: четыре цифры, например 2021' : '';
+    : draft.year && !/^(NV|(18|19|20)\d\d)$/.test(draft.year) ? 'Год урожая: четыре цифры, например 2021' : '';
   if (problem) {
     step = 1;
     renderStep();
@@ -297,7 +360,7 @@ async function exportData() {
   const items = await Promise.all(wines.map(async w => ({ ...w, photo: w.photo ? await toDataURL(w.photo) : null })));
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: 'wine-journal', wines: items })], { type: 'application/json' }));
-  a.download = `wine-journal-${today()}.json`;
+  a.download = `wine-robbery-${today()}.json`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }
@@ -317,7 +380,7 @@ async function importData(file) {
     $('menu').close();
     go('#/');
     toast(`Восстановлено: ${items.length} ${plural(items.length)}`);
-  } catch { toast('Это не файл резервной копии WINE или он повреждён'); }
+  } catch { toast('Это не файл резервной копии Wine Robbery или он повреждён'); }
 }
 
 /* ---------- события ---------- */
@@ -360,7 +423,8 @@ $('wineForm').addEventListener('change', e => {
 $('wineForm').addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
-  if (b.dataset.choice) {
+  if (b.dataset.pick) openPicker(b);
+  else if (b.dataset.choice) {
     draft.type = draft.type === b.dataset.choice ? '' : b.dataset.choice;
     $('wineForm').querySelectorAll('[data-choice]').forEach(x => x.setAttribute('aria-pressed', x.dataset.choice === draft.type));
   } else if (b.dataset.rate) {
@@ -373,6 +437,43 @@ $('wineForm').addEventListener('click', e => {
   } else if ('rotate' in b.dataset && !photoBusy) setPhoto(draft.photo, 1);
   else if ('nophoto' in b.dataset) { draft.photo = null; renderStep(); }
 });
+
+$('pickSearch').addEventListener('input', () => { renderPicker(); $('pickList').scrollTop = 0; });
+$('pickSearch').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('pickList').querySelector('.option')?.click(); } });
+$('pickList').addEventListener('click', e => {
+  const b = e.target.closest('[data-value]');
+  if (!b || !draft) return;
+  const { key } = picking, v = b.dataset.value;
+  if (key !== 'grape') { setPicked(key, v); $('picker').close(); return; }
+  const list = splitList(draft.grape);
+  const i = list.findIndex(x => norm(x) === norm(v));
+  if (i < 0) list.push(v); else list.splice(i, 1);
+  setPicked(key, list.join(', '));
+  if (!picking.items.some(x => norm(x) === norm(v))) picking.items.unshift(v);
+  const top = $('pickList').scrollTop;
+  $('pickSearch').value = '';
+  renderPicker();
+  $('pickList').scrollTop = top;
+});
+$('pickClear').onclick = () => { setPicked(picking.key, ''); $('picker').close(); };
+$('pickDone').onclick = () => $('picker').close();
+$('pickClose').onclick = () => $('picker').close();
+
+/* Клавиатура не должна закрывать поля и кнопки: подстраиваем высоту под видимую часть экрана. */
+const vv = window.visualViewport;
+if (vv) {
+  const fit = () => {
+    const kb = Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop));
+    const open = kb > 80;
+    const root = document.documentElement;
+    root.classList.toggle('kb', open);
+    root.style.setProperty('--kb', (open ? kb : 0) + 'px');
+    root.style.setProperty('--vh', Math.round(vv.height) + 'px');
+    if (open) { scrollTo(0, 0); document.activeElement?.closest('#wineForm')?.querySelector(':focus')?.scrollIntoView({ block: 'nearest' }); }
+  };
+  vv.addEventListener('resize', fit);
+  vv.addEventListener('scroll', fit);
+}
 
 addEventListener('popstate', route);
 addEventListener('hashchange', () => { if (location.hash !== currentHash) route(); });

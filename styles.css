@@ -12,7 +12,8 @@ h1,h2{font-family:var(--serif);letter-spacing:-.02em;margin:0;line-height:1.1;te
 p{margin:0}
 a{color:inherit;text-decoration:none}
 button,input,textarea,select{font:inherit;color:inherit}
-button{cursor:pointer;background:none;border:0;padding:0}
+button{cursor:pointer;background:none;border:0;padding:0;touch-action:manipulation}
+input,textarea,select{font-size:16px}
 svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 
@@ -20,7 +21,7 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 .screen{height:100%;display:flex;flex-direction:column;min-height:0;transition:opacity .18s var(--out)}
 @starting-style{.screen{opacity:0}}
 .top{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(env(safe-area-inset-top) + 12px) 16px 8px 22px;min-height:64px}
-.wordmark{font:700 22px var(--serif);letter-spacing:-1.3px}
+.wordmark{font:700 22px var(--serif);letter-spacing:-.8px;white-space:nowrap}
 .wordmark span{font-style:italic;font-weight:400}
 .icon{width:44px;height:44px;display:grid;place-items:center;border-radius:10px;flex:none;position:relative}
 .boxed{border:1px solid var(--line)}
@@ -60,7 +61,7 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 .chip{flex:none;min-height:36px;padding:0 13px;border:1px solid var(--line);border-radius:99px;font-size:13px;display:flex;align-items:center;gap:7px}
 .chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
 .dot{width:8px;height:8px;border-radius:50%;flex:none;background:#999;box-shadow:0 0 0 1px #0003}
-.dot.t0{background:#6e1423}.dot.t1{background:#e8d98a}.dot.t2{background:#e59a9a}.dot.t3{background:#fff}.dot.t4{background:#b5701d}
+.dot.t0{background:#6e1423}.dot.t1{background:#e8d98a}.dot.t2{background:#e59a9a}.dot.t3{background:#fff}.dot.t4{background:#b5701d}.dot.t5{background:#e0852b}.dot.t6{background:#b9cf7a}.dot.t7{background:#c8342f}
 .list{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:0 22px calc(env(safe-area-inset-bottom) + 96px)}
 .card{display:flex;gap:15px;padding:14px 0;border-bottom:1px solid var(--line);align-items:center;content-visibility:auto;contain-intrinsic-size:auto 125px}
 .thumb{width:72px;height:96px;object-fit:cover;border-radius:6px;background:var(--soft);flex:none;display:grid;place-items:center;color:#b5b5b0}
@@ -138,3 +139,29 @@ dialog::backdrop{background:#0006}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{transition-property:opacity,visibility,color,background-color,border-color!important}
 }
+
+/* Выбор из списка */
+.pick{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;margin-top:4px;border-bottom:1px solid #c9c9c4;text-align:left;font:18px var(--serif);color:var(--ink)}
+.pick span{flex:1;min-width:0;padding:8px 0;overflow-wrap:anywhere}
+.pick em{font-style:normal;color:#767672}
+.pick svg{flex:none;width:18px}
+#picker[open]{display:flex;flex-direction:column;height:min(640px,88dvh)}
+#picker .search{flex:none}
+#pickList{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:8px 0;align-content:start}
+.option{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:48px;padding:8px 2px;border-bottom:1px solid var(--line);text-align:left;font:17px var(--serif)}
+.option[aria-pressed=true]{font-weight:700}
+.option[aria-pressed=true]::after{content:"✓"}
+.years{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.years .option{justify-content:center;border:1px solid var(--line);border-radius:8px;text-align:center}
+.years .option[data-value=NV]{grid-column:1/-1}
+.years .option[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.years .option[aria-pressed=true]::after{content:none}
+.none{color:var(--muted);padding:20px 0;text-align:center}
+.pick-actions{display:flex;gap:8px}
+
+/* Открытая клавиатура */
+.kb .app{height:var(--vh)}
+.kb body{place-items:start center}
+.kb dialog{margin-bottom:var(--kb)}
+.kb #picker[open]{height:calc(var(--vh) - 12px);max-height:calc(var(--vh) - 12px);padding-bottom:10px}
+.kb .fab,.kb .bottom{display:none}
